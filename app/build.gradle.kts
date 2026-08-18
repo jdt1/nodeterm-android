@@ -17,9 +17,26 @@ android {
         versionName = "0.1.0"
     }
 
+    // Release signing: keystore lives OUTSIDE the repo (~/.android/nodeterm-release.jks).
+    // Override via env: NODETERM_KEYSTORE / NODETERM_KEYSTORE_PASS / NODETERM_KEY_ALIAS.
+    val ksPath = System.getenv("NODETERM_KEYSTORE")
+        ?: (System.getProperty("user.home") + "/.android/nodeterm-release.jks")
+    val ksFile = file(ksPath)
+    if (ksFile.exists()) {
+        signingConfigs {
+            create("release") {
+                storeFile = ksFile
+                storePassword = System.getenv("NODETERM_KEYSTORE_PASS") ?: "nodeterm-release"
+                keyAlias = System.getenv("NODETERM_KEY_ALIAS") ?: "nodeterm"
+                keyPassword = System.getenv("NODETERM_KEYSTORE_PASS") ?: "nodeterm-release"
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (ksFile.exists()) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
