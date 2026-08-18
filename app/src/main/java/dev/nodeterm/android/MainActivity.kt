@@ -27,9 +27,14 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Debug/automation hook: `adb shell am start ... --es pairPayloadB64 <b64>` pre-fills
+        // and auto-submits the pairing payload (base64 sidesteps shell quoting entirely).
+        val pairJson = intent.getStringExtra("pairPayloadB64")?.let {
+            runCatching { String(android.util.Base64.decode(it, android.util.Base64.DEFAULT)) }.getOrNull()
+        }
         setContent {
             NodetermTheme {
-                Surface(modifier = Modifier.fillMaxSize()) { App() }
+                Surface(modifier = Modifier.fillMaxSize()) { App(pairJson) }
             }
         }
     }
@@ -43,7 +48,7 @@ private sealed class Screen {
 }
 
 @Composable
-private fun App() {
+private fun App(autoPairJson: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val creds = remember { CredsStore(context) }
@@ -62,7 +67,7 @@ private fun App() {
 
     when (val s = screen) {
         is Screen.Loading -> Unit
-        is Screen.Pair -> PairScreen(onPaired = { screen = Screen.Sessions })
+        is Screen.Pair -> PairScreen(onPaired = { screen = Screen.Sessions }, autoPairJson = autoPairJson)
         is Screen.Sessions -> SessionsScreen(
             onOpenTerminal = { nodeId, title -> screen = Screen.Terminal(nodeId, title) },
             onUnpair = {

@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 @Composable
-fun PairScreen(onPaired: () -> Unit) {
+fun PairScreen(onPaired: () -> Unit, autoPairJson: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pasted by remember { mutableStateOf("") }
@@ -91,6 +91,13 @@ fun PairScreen(onPaired: () -> Unit) {
 
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
         result.contents?.let { pairWith(it) }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(autoPairJson) {
+        if (!autoPairJson.isNullOrBlank()) {
+            pasted = autoPairJson
+            pairWith(autoPairJson)
+        }
     }
 
     Column(

@@ -195,6 +195,7 @@ object ConnectionManager {
     }
 
     private fun dispatchFrame(frame: Framing.Frame) {
+        android.util.Log.d("NTterm", "recvFrame op=${frame.opcode} sid=${frame.streamId} len=${frame.payload.size}")
         val st = streams[frame.streamId] ?: return
         when (frame.opcode) {
             Framing.Op.SNAPSHOT_START -> st.snapshotBuf = java.io.ByteArrayOutputStream()

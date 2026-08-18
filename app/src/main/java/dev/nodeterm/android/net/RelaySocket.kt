@@ -231,8 +231,11 @@ class RelaySocket(
         sendSealed(TAG_RPC, env.toString().toByteArray())
     }
 
-    fun sendTermFrame(opcode: Int, streamId: Long, payload: ByteArray = ByteArray(0)): Boolean =
-        sendSealed(TAG_FRAME, Framing.encode(opcode, streamId, 0, payload))
+    fun sendTermFrame(opcode: Int, streamId: Long, payload: ByteArray = ByteArray(0)): Boolean {
+        val ok = sendSealed(TAG_FRAME, Framing.encode(opcode, streamId, 0, payload))
+        android.util.Log.d("NTterm", "sendTermFrame op=$opcode sid=$streamId len=${payload.size} ok=$ok")
+        return ok
+    }
 
     val isReady: Boolean get() = ready
 }

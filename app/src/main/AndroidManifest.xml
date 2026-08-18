@@ -9,7 +9,7 @@
         android:label="nodeterm"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Nodeterm"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

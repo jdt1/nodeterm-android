@@ -51,9 +51,17 @@ fun TerminalScreen(nodeId: String, title: String, onBack: () -> Unit) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
+                if ((ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                    WebView.setWebContentsDebuggingEnabled(true)
+                }
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
                     settings.allowFileAccess = true
+                    // The WebView must hold ANDROID view focus or IME text lands in the Compose
+                    // layer while xterm's textarea only *looks* focused (document.hasFocus()=false).
+                    isFocusable = true
+                    isFocusableInTouchMode = true
+                    setOnTouchListener { v, _ -> v.requestFocus(); false }
                     setBackgroundColor(android.graphics.Color.BLACK)
                     val web = this
 
@@ -88,6 +96,7 @@ fun TerminalScreen(nodeId: String, title: String, onBack: () -> Unit) {
                         @JavascriptInterface
                         fun onInput(b64: String) {
                             val sid = streamIdRef.get()
+                            android.util.Log.d("NTterm", "onInput sid=$sid b64len=${b64.length}")
                             if (sid >= 0) ConnectionManager.input(
                                 sid, android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
                             )

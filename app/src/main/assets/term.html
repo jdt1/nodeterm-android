@@ -46,12 +46,52 @@
   // JS -> Kotlin
   term.onData((d) => NT.onInput(strToB64(d)));
 
+  // Android IME gap: committed text (insertText) bypasses xterm's key handling entirely on
+  // Android WebViews, so forward it off the helper textarea ourselves. Keydown-driven keys
+  // (Enter, Backspace, arrows) still flow through term.onData above.
+  setTimeout(() => {
+    const ta = document.querySelector(".xterm-helper-textarea");
+    if (!ta) return;
+    ta.addEventListener("input", (e) => {
+      if (e.isComposing) return;
+      if ((e.inputType === "insertText" || e.inputType === "insertCompositionText") && e.data) {
+        NT.onInput(strToB64(e.data));
+        ta.value = "";
+      }
+    });
+    ta.addEventListener("compositionend", (e) => {
+      if (e.data) { NT.onInput(strToB64(e.data)); ta.value = ""; }
+    });
+  }, 100);
+
+  let lastCols = 0, lastRows = 0;
   function doFit() {
+    const el = document.getElementById("term");
+    if (el.clientHeight < 40 || el.clientWidth < 40) return; // container not laid out yet
     fit.fit();
-    NT.onResize(term.cols, term.rows);
+    if (term.cols !== lastCols || term.rows !== lastRows) {
+      lastCols = term.cols; lastRows = term.rows;
+      NT.onResize(term.cols, term.rows);
+      term.scrollToBottom();
+    }
   }
   window.addEventListener("resize", () => setTimeout(doFit, 50));
-  setTimeout(() => { doFit(); NT.onReady(term.cols, term.rows); }, 30);
+  new ResizeObserver(() => doFit()).observe(document.getElementById("term"));
+  document.addEventListener("click", () => term.focus());
+  document.addEventListener("touchend", () => term.focus());
+  // Retry the first fit until layout has real dimensions, then report ready once.
+  let readySent = false;
+  function tryReady() {
+    doFit();
+    if (term.rows > 2 && !readySent) {
+      readySent = true;
+      term.focus();
+      NT.onReady(term.cols, term.rows);
+    } else if (!readySent) {
+      setTimeout(tryReady, 100);
+    }
+  }
+  setTimeout(tryReady, 30);
 </script>
 </body>
 </html>
