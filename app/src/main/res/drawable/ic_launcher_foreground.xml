@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- terminal prompt glyph: "❯_" in nodeterm green -->
+    <path
+        android:fillColor="#34C759"
+        android:pathData="M38,40 L52,54 L38,68 L42,72 L60,54 L42,36 Z" />
+    <path
+        android:fillColor="#34C759"
+        android:pathData="M58,66 h16 v6 h-16 Z" />
+</vector>

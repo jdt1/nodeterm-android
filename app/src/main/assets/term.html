@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="xterm.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #0b0b0d; overflow: hidden; }
+  #term { position: absolute; inset: 0; }
+  .xterm .xterm-viewport { background: #0b0b0d; }
+</style>
+</head>
+<body>
+<div id="term"></div>
+<script src="xterm.js"></script>
+<script src="addon-fit.js"></script>
+<script>
+  const term = new Terminal({
+    fontSize: 13,
+    fontFamily: "monospace",
+    cursorBlink: true,
+    scrollback: 3000,
+    theme: { background: "#0b0b0d" }
+  });
+  const fit = new FitAddon.FitAddon();
+  term.loadAddon(fit);
+  term.open(document.getElementById("term"));
+
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function strToB64(s) {
+    const bytes = new TextEncoder().encode(s);
+    let bin = "";
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin);
+  }
+
+  // Kotlin -> JS: write terminal output (base64 of raw UTF-8 bytes)
+  window.ntWrite = (b64) => term.write(b64ToBytes(b64));
+  window.ntClear = () => term.reset();
+
+  // JS -> Kotlin
+  term.onData((d) => NT.onInput(strToB64(d)));
+
+  function doFit() {
+    fit.fit();
+    NT.onResize(term.cols, term.rows);
+  }
+  window.addEventListener("resize", () => setTimeout(doFit, 50));
+  setTimeout(() => { doFit(); NT.onReady(term.cols, term.rows); }, 30);
+</script>
+</body>
+</html>
